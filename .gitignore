@@ -8,9 +8,14 @@
 !/*.md
 !/.gitignore
 
-# If there are __pycache__ inside config/ or skills/, ignore them
+# If there are __pycache__ or local venv/secrets inside config/ or skills/, ignore them
 __pycache__/
 *.pyc
+.venv
+.env
+client_secret.json
+token.json
+tokens/
 
 # Explicitly ignore known sensitive files just to be 100% redundant
 /google_accounts.json
@@ -19,7 +24,6 @@ __pycache__/
 /projects.json
 /trustedFolders.json
 /state.json
-/agent-halo-state.json
 /*.log
 /history/
 /tmp/

@@ -1,0 +1,1 @@
+/Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_facebook.py

@@ -1,0 +1,29 @@
+{
+  "default": "UCotRT4-iPyHgBNjbRjpg0Lg",
+  "channels": {
+    "UCotRT4-iPyHgBNjbRjpg0Lg": {
+      "id": "UCotRT4-iPyHgBNjbRjpg0Lg",
+      "title": "yuki-onno",
+      "alias": "yuki-onno",
+      "token_file": "/Users/teerawat/Movies/paper-story/tokens/token_UCotRT4-iPyHgBNjbRjpg0Lg.json"
+    },
+    "UCiBV6kIzE42zx-VXj9BqCQA": {
+      "id": "UCiBV6kIzE42zx-VXj9BqCQA",
+      "title": "nashi-hoichi",
+      "alias": "nashi-hoichi",
+      "token_file": "/Users/teerawat/Movies/paper-story/tokens/token_UCiBV6kIzE42zx-VXj9BqCQA.json"
+    },
+    "UCd_BZpL3VwhEIFWIO4IAtDg": {
+      "id": "UCd_BZpL3VwhEIFWIO4IAtDg",
+      "title": "Monarch Life Cycle",
+      "alias": "Monarch Life Cycle",
+      "token_file": "/Users/teerawat/Movies/paper-story/tokens/token_UCd_BZpL3VwhEIFWIO4IAtDg.json"
+    },
+    "UCrIIwncmATsYp_X3H_Ww6_g": {
+      "id": "UCrIIwncmATsYp_X3H_Ww6_g",
+      "title": "Zero Difference",
+      "alias": "Zero Difference",
+      "token_file": "/Users/teerawat/Movies/paper-story/tokens/token_UCrIIwncmATsYp_X3H_Ww6_g.json"
+    }
+  }
+}
