@@ -27,7 +27,7 @@ Produce **Daily** Thai Stealth Seeding content packs and vertical `9:16` Reels (
   - `tts` (Fallback): Edge TTS `th-TH-NiwatNeural` + Thai story cards.
 - **Stealth Seeding Copy Rules**:
   1. **Facebook Main Post**: Warm mom-to-mom storytelling tone ("แม่ๆ ขาาา", "เจ้าตัวแสบ", "ใจฟู"), humorous and relatable, **no hard selling, no links**, plus relevant `#hashtags` (`#GrowthBaby #ReelsTH` optional when posting on Page Reels).
-  2. **Comment Reply (`firstComment`)**: Friendly "ตอบไม่ทันเลยมาสรุปให้" style explaining simple star-quest mechanics inside family **LINE group** (no extra app needed), attaching `https://www.growth-baby.online/` and noting **7-day free trial with no credit card required**. Vary kid-chosen rewards naturally across episodes—including **ขนม (favorite snacks/treats), ของเล่นชิ้นเล็ก (small toys), เวลาเล่นโทรศัพท์/แท็บเล็ต (extra phone time), เล่นเกม (game time)** as well as family activities.
+  2. **Comment Reply (`firstComment`)**: Natural sharing opener (e.g., "แชร์วิธีที่บ้านใช้จริงไว้ตรงนี้นะคะแม่ๆ เผื่อเอาไปปรับใช้กันค่า ✨" — avoid fake "ตอบไม่ทันเลย" or "ทักมาถามเต็มอินบ็อกซ์") explaining simple star-quest mechanics inside family **LINE group** (no extra app needed), attaching `https://www.growth-baby.online/` and noting **7-day free trial with no credit card required**. Vary kid-chosen rewards naturally across episodes—including **ขนม (favorite snacks/treats), ของเล่นชิ้นเล็ก (small toys), เวลาเล่นโทรศัพท์/แท็บเล็ต (extra phone time), เล่นเกม (game time)** as well as family activities.
 
 ## Phase 1: Weekly Batch Draft & Approval (Stop Before Rendering)
 
