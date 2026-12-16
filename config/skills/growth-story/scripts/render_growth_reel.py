@@ -257,7 +257,10 @@ def render_growth_reel(
         d.mkdir(parents=True, exist_ok=True)
 
     target_chat = sb.get("chat_title") or project_dir.name.replace("-", " ")
+    raw_single = meta_clips_dir / "raw.mp4"
     clip_files = sorted(meta_clips_dir.glob("act_*.mp4"))
+    if not clip_files and len(acts) == 1 and raw_single.exists():
+        clip_files = [raw_single]
     if len(clip_files) < len(acts) and len(acts) == 4:
         clip_files = auto_split_two_parts(meta_clips_dir) or clip_files
     if len(clip_files) < len(acts):

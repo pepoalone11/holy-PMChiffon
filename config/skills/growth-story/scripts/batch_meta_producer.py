@@ -28,7 +28,7 @@ def wait_for_url_count(expected_count: int, timeout_sec: int = 180, poll_sec: in
 
 
 def produce_episode(ep_dir: Path) -> Path:
-    """Generate Part 1 & Part 2 via Meta AI and render final.mp4 if not already built."""
+    """Generate a single-scene clip (or legacy 2-part clips) via Meta AI and render final.mp4."""
     ep_dir = ep_dir.resolve()
     final_mp4 = ep_dir / "final.mp4"
     if final_mp4.exists() and final_mp4.stat().st_size > 100_000:
@@ -37,24 +37,35 @@ def produce_episode(ep_dir: Path) -> Path:
 
     clips_dir = ep_dir / "meta_clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
-    p1_raw = clips_dir / "raw_part1.mp4"
-    p2_raw = clips_dir / "raw_part2.mp4"
+    single_directive = ep_dir / "meta_ai_directive.txt"
 
-    p1_txt = (ep_dir / "meta_ai_directive_part1.txt").read_text(encoding="utf-8")
-    p2_txt = (ep_dir / "meta_ai_directive_part2.txt").read_text(encoding="utf-8")
+    if single_directive.exists():
+        raw_mp4 = clips_dir / "raw.mp4"
+        if not (raw_mp4.exists() and raw_mp4.stat().st_size > 100_000):
+            print(f"\n=== [{ep_dir.name}] Sending single-scene directive (new chat) ===")
+            prompt_txt = single_directive.read_text(encoding="utf-8")
+            meta_ai_bridge.send_directive(prompt_txt, new_chat=True, project_dir=ep_dir)
+            urls = wait_for_url_count(1, timeout_sec=180, poll_sec=10)
+            meta_ai_bridge.download_video(urls[-1], raw_mp4)
+            print(f"[{ep_dir.name}] Downloaded raw.mp4 ({render_growth_reel.probe_duration(raw_mp4):.2f}s)")
+    else:
+        p1_raw = clips_dir / "raw_part1.mp4"
+        p2_raw = clips_dir / "raw_part2.mp4"
+        p1_txt = (ep_dir / "meta_ai_directive_part1.txt").read_text(encoding="utf-8")
+        p2_txt = (ep_dir / "meta_ai_directive_part2.txt").read_text(encoding="utf-8")
 
-    if not (p1_raw.exists() and p2_raw.exists()):
-        print(f"\n=== [{ep_dir.name}] Sending Part 1 (new chat) ===")
-        meta_ai_bridge.send_directive(p1_txt, new_chat=True, project_dir=ep_dir)
-        urls_1 = wait_for_url_count(1, timeout_sec=180, poll_sec=10)
-        meta_ai_bridge.download_video(urls_1[-1], p1_raw)
-        print(f"[{ep_dir.name}] Downloaded Part 1 ({render_growth_reel.probe_duration(p1_raw):.2f}s)")
+        if not (p1_raw.exists() and p2_raw.exists()):
+            print(f"\n=== [{ep_dir.name}] Sending Part 1 (new chat) ===")
+            meta_ai_bridge.send_directive(p1_txt, new_chat=True, project_dir=ep_dir)
+            urls_1 = wait_for_url_count(1, timeout_sec=180, poll_sec=10)
+            meta_ai_bridge.download_video(urls_1[-1], p1_raw)
+            print(f"[{ep_dir.name}] Downloaded Part 1 ({render_growth_reel.probe_duration(p1_raw):.2f}s)")
 
-        print(f"=== [{ep_dir.name}] Sending Part 2 (same chat) ===")
-        meta_ai_bridge.send_directive(p2_txt, new_chat=False, project_dir=ep_dir)
-        urls_2 = wait_for_url_count(2, timeout_sec=180, poll_sec=10)
-        meta_ai_bridge.download_video(urls_2[-1], p2_raw)
-        print(f"[{ep_dir.name}] Downloaded Part 2 ({render_growth_reel.probe_duration(p2_raw):.2f}s)")
+            print(f"=== [{ep_dir.name}] Sending Part 2 (same chat) ===")
+            meta_ai_bridge.send_directive(p2_txt, new_chat=False, project_dir=ep_dir)
+            urls_2 = wait_for_url_count(2, timeout_sec=180, poll_sec=10)
+            meta_ai_bridge.download_video(urls_2[-1], p2_raw)
+            print(f"[{ep_dir.name}] Downloaded Part 2 ({render_growth_reel.probe_duration(p2_raw):.2f}s)")
 
     out = render_growth_reel.render_growth_reel(project_dir=ep_dir, mode="overlay")
     print(f"[{ep_dir.name}] DONE -> {out}")

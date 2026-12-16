@@ -29,11 +29,10 @@ Inspired by top-performing botanical channels like `@SubhanAllahASMR` (*Journey 
 > Never stop at just writing prompts or generating static keyframes. The agent must:
 > 1. Complete biological taxonomy and research.
 > 2. Create the workspace and generate 7 keyframe references.
-> 3. **Immediately bridge and inject** the Master Goal Directive into `Meta AI.app` using `meta_ai_bridge.py --send`.
-> 4. Instruct the user to glance at Meta AI while the agent monitors for completion.
-> 5. **Extract the direct CDN URL** and download the video via `meta_ai_bridge.py --download`.
-> 6. Validate the stream with `ffprobe`.
-> 7. Prepare the final YouTube Shorts publish command and/or stage a Facebook Reel draft via Pagepilot MCP (`create_drafts` by default; `publish`/`send_draft` only when explicitly asked to post).
+> 3. **Generate all 7 separate 10s clips via `Meta AI.app` and assemble into ~57s** using `produce_7clips_meta_ai.py --project ~/Movies/life-cycle-shorts/<slug>` (since Meta AI generates ~10s per prompt, never rely on a single prompt to produce 58s).
+> 4. Instruct the user to glance at Meta AI while the script sequentially generates `clip_01.mp4`–`clip_07.mp4` and stitches them via `ffmpeg` crossfade.
+> 5. **Validate the assembled stream with `ffprobe` (Hard Gate: duration MUST be 55.0s–59.5s)** — never proceed to publishing with a 10s single clip.
+> 6. Prepare the final YouTube Shorts publish command and/or stage a Facebook Reel draft via Pagepilot MCP (`create_drafts` by default; `publish`/`send_draft` only when explicitly asked to post).
 
 ---
 
@@ -83,56 +82,34 @@ Inspired by top-performing botanical channels like `@SubhanAllahASMR` (*Journey 
 
 ---
 
-### Step 3: Direct Meta AI Directive Injection (`meta_ai_bridge.py`)
-Instead of manual copy-pasting, trigger Meta AI automatically using the native macOS Accessibility bridge:
+### Step 3 & 4: Sequential 7-Clip Meta AI Generation & Assembly (`produce_7clips_meta_ai.py`)
+
+> [!IMPORTANT]
+> **Meta AI generates ~10 seconds per prompt.** Sending a single 58s Master Goal Directive produces only one ~10s clip. Always generate all **7 separate 10s clips** (`videos/clip_01.mp4` .. `videos/clip_07.mp4`) and assemble them with `ffmpeg` (`0.5s` video/audio crossfade, `720x1280`, `24 fps`, `44.1 kHz stereo`) into `<slug>_lifecycle_final_58s.mp4` (`~56.85s`).
+
+Run the shared producer script (it reads `lifecycle.json`, skips already-downloaded clips, records existing Meta AI URLs to avoid duplicates, and assembles automatically):
 
 ```sh
-python3 /Users/teerawat/.gemini/config/skills/life-cycle-shorts/scripts/meta_ai_bridge.py \
-  --send "[GOAL DIRECTIVE: SEAMLESS 58S LIFE-CYCLE TIMELAPSE]
-
-Act as an elite National Geographic / BBC Planet Earth documentary filmmaker and AI video director.
-Your goal is to produce an ultra-realistic 58-second vertical 9:16 seamless loop timelapse video of: <SPECIES_NAME>.
-
-Follow these strict production rules:
-1. FORMAT: Vertical 9:16 (720x1280 or 1080x1920), 24-30 fps, total duration exactly 56-58 seconds.
-2. CLEAN VISUALS: NO on-screen text, NO badges, NO day counters, NO logos, NO watermarks. Pure cinematic storytelling.
-3. SEAMLESS LOOP: Shot 7 MUST naturally transition back into Shot 1.
-4. SOUND DESIGN: 100% PURE NATURE ASMR FOLEY ONLY. Absolutely NO narration, NO voiceover, NO human speech, NO background music.
-5. 7-SHOT PRODUCTION TIMELINE:
-   <INSERT_7_ACT_TIMELINE>
-
-Please generate the complete 58-second video clip sequence (or merge into one single seamless 57-58s video), adhering strictly to pure ASMR nature sounds, 9:16 vertical format, and zero text overlays."
+python3 /Users/teerawat/.gemini/config/skills/life-cycle-shorts/scripts/produce_7clips_meta_ai.py \
+  --project ~/Movies/life-cycle-shorts/<slug>
 ```
 
-The script activates `Meta AI.app`, sets the text area value, and triggers the `Send` button. The user can switch to the Meta AI app window to view real-time generation.
+*(If `videos/clip_01.mp4`–`clip_07.mp4` already exist and you only want to re-assemble, pass `--assemble-only`. You can also use `meta_ai_bridge.py --send / --get-url / --download` directly for single-clip debugging.)*
 
 ---
 
-### Step 4: Automated Direct CDN Video Extraction
-When Meta AI completes the video generation, the player element displays the video URL. Extract the direct CDN link (`cdn.fbsbx.com` / `fbcdn.net`) and download instantly:
-
-```sh
-# 1. Retrieve direct CDN URL
-CDN_URL=$(python3 /Users/teerawat/.gemini/config/skills/life-cycle-shorts/scripts/meta_ai_bridge.py --get-url)
-
-# 2. Download via curl directly into the project directory
-curl -L "$CDN_URL" -o ~/Movies/life-cycle-shorts/<slug>/<slug>_lifecycle_final_58s.mp4
-```
-
----
-
-### Step 5: Stream Health Verification via FFprobe
+### Step 5: Stream Health Verification via FFprobe (Hard Duration Gate)
 Validate stream health to ensure compliance before publishing:
 
 ```sh
 /opt/homebrew/bin/ffprobe -show_format -show_streams ~/Movies/life-cycle-shorts/<slug>/<slug>_lifecycle_final_58s.mp4
 ```
 
-Checklist:
-- [x] **Duration**: 56.0s – 58.0s (strictly <60s for YouTube Shorts)
+Checklist (**MUST pass before Step 6/7**):
+- [x] **Duration**: `55.0s – 59.5s` (strictly `<60s` for YouTube Shorts; **abort if `<55s`**)
 - [x] **Resolution**: `720x1280` or `1080x1920` (9:16 vertical aspect ratio)
-- [x] **Framerate**: 24 fps or 30 fps (progressive)
-- [x] **Audio**: Stereo AAC 44.1 kHz, 100% Pure Nature Foley (no human speech)
+- [x] **Framerate**: `24 fps` or `30 fps` (progressive)
+- [x] **Audio**: Stereo AAC `44.1 kHz`, 100% Pure Nature Foley (no human speech)
 
 ---
 
