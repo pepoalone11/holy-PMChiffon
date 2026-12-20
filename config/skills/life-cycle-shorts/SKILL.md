@@ -1,11 +1,11 @@
 ---
 name: life-cycle-shorts
-description: Create vertical 9:16 ultra-realistic nature timelapse loops of organism life cycles (plants, trees, fruits, animals, insects). Automates scientific research, keyframe generation, direct Meta AI execution via native macOS bridge, automated CDN video extraction, FFprobe validation, and publishing to YouTube Shorts and Facebook Reels (via Pagepilot MCP). Trigger on /life-cycle-shorts, "life-cycle-shorts", or requests to create a life cycle or growth timelapse short.
+description: Create vertical 9:16 ultra-realistic nature timelapse loops of organism life cycles (plants, trees, fruits, animals, insects). Automates scientific research, keyframe generation, direct Meta AI execution via native macOS bridge, automated CDN video extraction, FFprobe validation, and publishing to YouTube Shorts and Facebook Reels (via fb-autopost MCP). Trigger on /life-cycle-shorts, "life-cycle-shorts", or requests to create a life cycle or growth timelapse short.
 ---
 
 # Life Cycle Shorts
 
-Create viral ~57–58 second vertical `9:16` seamless loop timelapse videos of plant, fruit, and organism life cycles, featuring **pure ASMR nature Foley sound design**, **automated Meta AI app bridge**, **direct CDN video extraction**, and **automated multi-channel publishing** (YouTube Shorts & Facebook Reels via Pagepilot MCP).
+Create viral ~57–58 second vertical `9:16` seamless loop timelapse videos of plant, fruit, and organism life cycles, featuring **pure ASMR nature Foley sound design**, **automated Meta AI app bridge**, **direct CDN video extraction**, and **automated multi-channel publishing** (YouTube Shorts & Facebook Reels via `fb-autopost` MCP).
 
 Inspired by top-performing botanical channels like `@SubhanAllahASMR` (*Journey of a Date*), this workflow uses **true temporal AI video motion**, **zero on-screen text/watermarks**, an **ant-farm terrarium cross-section hero shot**, and an **automated end-to-end macOS pipeline**.
 
@@ -18,7 +18,7 @@ Inspired by top-performing botanical channels like `@SubhanAllahASMR` (*Journey 
 - **Overlays Policy**: **PURE CINEMA — ZERO ON-SCREEN TEXT, BADGES, DATES, OR WATERMARKS**. 100% clean footage.
 - **Sound Design**: **100% PURE NATURE ASMR FOLEY ONLY** — strictly NO voiceover, NO human speech, NO AI narration, and NO background music. Crisp organic Foley: engine rumble, rain pouring, soil cracking, mandibles chewing wood, leaves rustling, wing buzzing, and sharp scissor clips.
 - **Loop Architecture**: **Seamless Endless Loop** — the final closing frame precisely matches the initial opening frame to trigger continuous re-watching.
-- **Default Publishing Target**: YouTube Shorts Channel `[3] Monarch Life Cycle` (via `upload_youtube.py` or Pagepilot `channel_id: 121`), and Facebook Reels Page `Monarch Life Cycle` (`channel_id: 108`) via **Pagepilot MCP** (always verify live IDs with `list_channels`).
+- **Default Publishing Target**: YouTube Shorts & Facebook Reels via **`fb-autopost` MCP** (always verify live `id` / `pageId` via `fb-autopost:list_channels`). Default Facebook Page: `Monarch Life Cycle` (`pageId: 1489298830928958`).
 
 ---
 
@@ -32,7 +32,7 @@ Inspired by top-performing botanical channels like `@SubhanAllahASMR` (*Journey 
 > 3. **Generate all 7 separate 10s clips via `Meta AI.app` and assemble into ~57s** using `produce_7clips_meta_ai.py --project ~/Movies/life-cycle-shorts/<slug>` (since Meta AI generates ~10s per prompt, never rely on a single prompt to produce 58s).
 > 4. Instruct the user to glance at Meta AI while the script sequentially generates `clip_01.mp4`–`clip_07.mp4` and stitches them via `ffmpeg` crossfade.
 > 5. **Validate the assembled stream with `ffprobe` (Hard Gate: duration MUST be 55.0s–59.5s)** — never proceed to publishing with a 10s single clip.
-> 6. Prepare the final YouTube Shorts publish command and/or stage a Facebook Reel draft via Pagepilot MCP (`create_drafts` by default; `publish`/`send_draft` only when explicitly asked to post).
+> 6. Stage a YouTube Shorts and/or Facebook Reel draft via `fb-autopost` MCP (`action="draft"` by default; `action="publish_now"`/`"schedule"` only when explicitly asked to post).
 
 ---
 
@@ -113,64 +113,49 @@ Checklist (**MUST pass before Step 6/7**):
 
 ---
 
-### Step 6: Multi-Channel YouTube Shorts Publishing
-Publish directly using the dedicated multi-channel uploader:
+### Step 6: Upload & Publish to YouTube Shorts and Facebook Reels (`fb-autopost` MCP)
 
-```sh
-/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-  /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py \
-  --file ~/Movies/life-cycle-shorts/<slug>/<slug>_lifecycle_final_58s.mp4 \
-  --title "<Hook_Title> #Shorts" \
-  --desc "<Description>\n\n#Shorts #Lifecycle #NatureASMR" \
-  --tags "Lifecycle,NatureASMR,Timelapse,Shorts,Satisfying,SeamlessLoop" \
-  --channel 3 \
-  --privacy public
-```
+Use the `fb-autopost` MCP tools to upload the validated `9:16` `.mp4` once and create a draft (default) or publish/schedule to YouTube Shorts and/or Facebook Reels:
 
-#### Connected Channels:
-- `[1] yuki-onno` (ID: `UCotRT4-iPyHgBNjbRjpg0Lg`, Pagepilot `channel_id: 119`)
-- `[2] nashi-hoichi` (ID: `UCiBV6kIzE42zx-VXj9BqCQA`, Pagepilot `channel_id: 120`)
-- `[3] Monarch Life Cycle` (ID: `UCd_BZpL3VwhEIFWIO4IAtDg`, Pagepilot `channel_id: 121`) *(Default)*
-
-*(Alternative: You can also publish/draft YouTube Shorts directly via Pagepilot MCP using `channel_id: 121`.)*
-
----
-
-### Step 7: Facebook Reels Publishing via Pagepilot MCP
-
-Use the `pagepilot` MCP tools to upload the validated 9:16 `.mp4` and create a Reel draft (or publish when requested):
-
-1. **Discover connected Facebook Pages** (call first):
-   - Tool: `pagepilot:list_channels` (`{}`)
-   - Known connected Facebook Pages (verify live IDs via `list_channels`):
-     - `Monarch Life Cycle` (`id: 108`, Facebook Page `1489298830928958`) *(Default)*
-     - `Nashi-hoichi` (`id: 65`, Facebook Page `1556233134229597`)
-     - `Yuki-onno` (`id: 66`, Facebook Page `1458868487310981`)
-     - `Zero Difference` (`id: 90`, Facebook Page `1360171610522626`)
-2. **Request an upload slot & upload the local video** (upload links expire in 2 hours):
-   - Tool: `pagepilot:create_upload` with `{"kind": "reel", "filename": "<slug>_lifecycle_final_58s.mp4"}`
-   - Execute the returned `curl` command against `~/Movies/life-cycle-shorts/<slug>/<slug>_lifecycle_final_58s.mp4`.
-   - Tool: `pagepilot:media_status` with `{"media_id": "<media_id>"}` to confirm status is `ready` (instead of `pending`).
-   *(Alternative: if the video already has a public HTTPS or public Drive/Dropbox/OneDrive URL, use `pagepilot:import_media` or pass `media_url` directly.)*
-3. **Create a Draft for Review (Default)** — prefer `create_drafts` unless the user explicitly asks to post immediately:
-   - Tool: `pagepilot:create_drafts` with:
+1. **Discover connected channels & pages** (call first):
+   - Tool: `fb-autopost:list_channels` (`{}`)
+   - Returns both Facebook Pages (`platform == "facebook"`, e.g. `Monarch Life Cycle` `pageId: 1489298830928958`, `Nashi-hoichi` `pageId: 1556233134229597`, `Zero Difference` `pageId: 1360171610522626`) and YouTube Channels (`platform == "youtube"`).
+   - Never guess when multiple channels/pages exist — display `id`, `pageId`, and `pageName` and confirm with the user.
+2. **Request a signed upload URL & upload the local video**:
+   - Get file size in bytes: `stat -f%z ~/Movies/life-cycle-shorts/<slug>/<slug>_lifecycle_final_58s.mp4`.
+   - Call `fb-autopost:create_upload_url` with `{"mimeType": "video/mp4", "size": <bytes>}` to obtain `signedUrl` and `publicUrl`.
+   - Upload the file bytes:
+     ```sh
+     curl -s -X PUT "<signedUrl>" \
+       -H "Content-Type: video/mp4" \
+       --data-binary @"~/Movies/life-cycle-shorts/<slug>/<slug>_lifecycle_final_58s.mp4"
+     ```
+3. **Create a Draft (Default) or Publish / Schedule (`fb-autopost:create_post`)**:
+   - Prefer `action="draft"` unless the user explicitly asks to publish immediately (`action="publish_now"`) or schedule (`action="schedule"` with `scheduledAt` in ISO 8601 `+07:00`).
+   - **YouTube Shorts**:
      ```json
      {
-       "drafts": [
-         {
-           "channel_id": 108,
-           "kind": "reel",
-           "media_id": "<media_id>",
-           "message": "<Hook_Title>\n\n#Reels #Lifecycle #NatureASMR",
-           "planned_at": "2026-12-03T19:00:00+07:00"
-         }
-       ]
+       "postType": "reel",
+       "mediaUrls": ["<publicUrl>"],
+       "targetPageIds": ["<youtube_channel_id>"],
+       "youtubeTitle": "<Hook_Title> #Shorts",
+       "youtubePrivacy": "public",
+       "caption": "<Description>\n\n#Shorts #Lifecycle #NatureASMR",
+       "action": "draft"
      }
      ```
-   - `planned_at` is optional (ISO 8601 with `+07:00` offset; Facebook accepts 10 minutes to 30 days ahead).
-4. **Publish / Schedule (Only when the user explicitly asks to post)**:
-   - Either send an existing draft via `pagepilot:send_draft` (`{"id": <draft_id>, "now": true}` or omit `now` to use `planned_at`),
-   - Or publish directly via `pagepilot:publish` (`channel_ids`, `kind: "reel"`, `media_id`, `message`, optional `scheduled_at`).
+   - **Facebook Reels**:
+     ```json
+     {
+       "postType": "reel",
+       "mediaUrls": ["<publicUrl>"],
+       "targetPageIds": ["<facebook_page_id>"],
+       "caption": "<Hook_Title>\n\n#Reels #Lifecycle #NatureASMR",
+       "action": "draft"
+     }
+     ```
+   - *(Use `fb-autopost:update_post` to edit, `fb-autopost:publish_post` (`{"postId": "..."}`) to publish an existing draft, `fb-autopost:list_posts` to inspect queue/published/failed posts, or `fb-autopost:delete_post` to remove a post.)*
+   - *(Legacy fallback if a YouTube channel is not yet connected in `fb-autopost`: `/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py`.)*
 
 ---
 

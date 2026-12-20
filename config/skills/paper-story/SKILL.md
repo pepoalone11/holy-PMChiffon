@@ -1,6 +1,6 @@
 ---
 name: paper-story
-description: Create vertical 9:16 English cartoon storytelling Shorts/Reels in the @PaperBillionsTV 2D paper-cutout style from a user's story. Supports dual generation engines - (1) Meta AI Native Bridge (generates true 8-Act temporal video motion with native Foley audio in ~30s per part with strict session isolation), and (2) Cloudflare Workers AI FLUX Schnell (generates 1080x1920 paper collage still frames with Ken Burns pan/zoom). Produces storyboard, Edge TTS voiceover, animated Shorts captions, final.mp4, and publishes to YouTube Shorts (Pagepilot MCP or API) and Facebook Reels (Pagepilot MCP). Trigger on /paper-story, "paper-story", or requests to turn a story into a cartoon narrated short clip, publish to YouTube, or post to Facebook Reels.
+description: Create vertical 9:16 English cartoon storytelling Shorts/Reels in the @PaperBillionsTV 2D paper-cutout style from a user's story. Supports dual generation engines - (1) Meta AI Native Bridge (generates true 8-Act temporal video motion with native Foley audio in ~30s per part with strict session isolation), and (2) Cloudflare Workers AI FLUX Schnell (generates 1080x1920 paper collage still frames with Ken Burns pan/zoom). Produces storyboard, Edge TTS voiceover, animated Shorts captions, final.mp4, and publishes to YouTube Shorts and Facebook Reels via fb-autopost MCP. Trigger on /paper-story, "paper-story", or requests to turn a story into a cartoon narrated short clip, publish to YouTube, or post to Facebook Reels.
 ---
 
 # Paper Story
@@ -190,151 +190,97 @@ Verify that `~/Movies/paper-story/<slug>/final.mp4` exists, probe its streams (`
 
 ---
 
-## Phase 3: Automated YouTube Shorts Publishing (Pagepilot MCP or YouTube Data API v3)
+## Phase 3: Automated YouTube Shorts & Facebook Reels Publishing (`fb-autopost` MCP)
 
-Once the video is rendered, publish to YouTube Shorts via **Pagepilot MCP** (for unified queue/draft/scheduling alongside Facebook) or **`upload_youtube.py`** (when needing explicit `--privacy` control such as `unlisted`/`private` or YouTube API tags).
+Once the video is rendered, upload `final.mp4` once and publish/draft to YouTube Shorts and/or Facebook Reels using the **`fb-autopost` MCP server** (`call_mcp_tool`, `ServerName="fb-autopost"`).
 
 ### Step 1: Craft High-Hook Title & Description Options
 Before uploading, propose 2–3 hook-driven title and description options tailored for YouTube Shorts algorithms:
 - **Curiosity Gap / High Stakes**: E.g. *"Her Ghost Refused to Pass On Until the Monk Opened Her Secret Drawer #Shorts"*
 - **Formatted Description**: Gripping opening lines, story summary, community engagement question ("Drop a 🕯️...", "Would you have stayed silent? 👇"), and relevant trending hashtags.
-- Ask user for approval of chosen Title, Description, Publishing method (Pagepilot MCP vs `upload_youtube.py`), and Privacy status (`public`, `unlisted`, or `private` if using `upload_youtube.py`).
+- Ask user for approval of chosen Title, Description, target channel(s)/page(s), and action (`draft`, `schedule`, or `publish_now`) + YouTube privacy status (`public`, `unlisted`, or `private`).
 
-### Step 2: Channel Selection (Multi-Channel Support)
+### Step 2: Check Connected Channels & Pages (`list_channels`)
 > [!IMPORTANT]
-> When multiple YouTube channels are connected (in Pagepilot `list_channels` or `channels.json`), you **MUST NOT guess** the destination channel. Always display the available channels (`id` and `name`) and ask the user which channel they wish to post to.
+> `fb-autopost:list_channels` returns both Facebook Pages (`platform == "facebook"`) and YouTube Channels (`platform == "youtube"`). When multiple channels or pages exist, **NEVER guess** the destination. Display the available `id`, `pageId`, and `pageName` and ask the user which destination(s) to post or draft to.
 
-#### Option A: Publish via Pagepilot MCP
-1. Call `list_channels` and filter for `platform == "youtube"` to get the target `channel_id`.
-2. Upload `final.mp4` using `create_upload(kind="reel", filename="final.mp4")`, run the returned `curl` command, and poll `media_status` until `"ready"`.
-3. Call `create_drafts` (default for review) or `publish` (only when asked to post/schedule now) with `kind="reel"` and `message` formatted with the **Title on line 1** (including `#Shorts`) followed by `\n` and **Description + Hashtags**:
-   ```python
-   call_mcp_tool(
-       ServerName="pagepilot",
-       ToolName="create_drafts",  # or "publish" when explicitly asked to post/schedule
-       Arguments={
-           "drafts": [
-               {
-                   "channel_id": <youtube_channel_id>,
-                   "kind": "reel",
-                   "media_id": "<media_id>",
-                   "message": "<chosen_title>\n<description_and_hashtags>",
-               }
-           ]
-       }
-   )
-   ```
-4. Record the Pagepilot Post ID and `externalId` (YouTube Video ID -> `https://www.youtube.com/shorts/<externalId>`) in `~/Movies/paper-story/<slug>/metadata.txt`.
-
-#### Option B: Upload via YouTube Data API v3 (`upload_youtube.py`)
-Check registered channels:
-```sh
-/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-  /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py \
-  --list-channels
-```
-
-Connect a new channel:
-```sh
-/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-  /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py \
-  --add-channel
-```
-
-Run the automated upload script specifying the project directory and target channel:
-
-```sh
-/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-  /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py \
-  --project ~/Movies/paper-story/<slug> \
-  --channel <1 หรือ 2 หรือ "channel_name"> \
-  --privacy public
-```
-
----
-
-## Phase 4: Automated Facebook Reels Publishing (Pagepilot MCP)
-
-Publish, schedule, or queue the rendered `final.mp4` to Facebook Reels using the `pagepilot` MCP server (`call_mcp_tool`, `ServerName="pagepilot"`).
-
-> [!IMPORTANT]
-> **Multi-Page Selection**: `list_channels` returns both Facebook Pages (`platform == "facebook"`) and YouTube channels (`platform == "youtube"`). Filter for `platform == "facebook"`, and when multiple Facebook Pages are returned, **NEVER guess** the destination page. Display the available pages (`id` and `name`) and ask the user which page to post or draft to.
-
-### Step 1: Check Connected Facebook Pages
-Call `list_channels` first and filter for `platform == "facebook"` to verify available Facebook Pages and obtain their `channel_id`:
 ```python
-call_mcp_tool(ServerName="pagepilot", ToolName="list_channels", Arguments={})
+call_mcp_tool(ServerName="fb-autopost", ToolName="list_channels", Arguments={})
 ```
 
-### Step 2: Upload Local `final.mp4`
-1. Request an upload slot for a Reel (links last 2 hours):
+### Step 3: Upload Local `final.mp4` Once (`create_upload_url`)
+1. Get the local file size in bytes:
+   ```sh
+   stat -f%z ~/Movies/paper-story/<slug>/final.mp4
+   ```
+2. Request a signed Supabase Storage upload URL:
    ```python
    call_mcp_tool(
-       ServerName="pagepilot",
-       ToolName="create_upload",
-       Arguments={"kind": "reel", "filename": "final.mp4"}
+       ServerName="fb-autopost",
+       ToolName="create_upload_url",
+       Arguments={"mimeType": "video/mp4", "size": <bytes>}
    )
    ```
-   This returns `media_id`, an `upload_page` link, and a `curl` command.
-2. Run the returned `curl` command via `run_command`, replacing `FILE` with `~/Movies/paper-story/<slug>/final.mp4`.
-3. Poll `media_status` until `status` is `"ready"`:
-   ```python
-   call_mcp_tool(
-       ServerName="pagepilot",
-       ToolName="media_status",
-       Arguments={"media_id": "<media_id>"}
-   )
+   This returns `signedUrl` and `publicUrl`.
+3. Upload `final.mp4` via `PUT`:
+   ```sh
+   curl -s -X PUT "<signedUrl>" \
+     -H "Content-Type: video/mp4" \
+     --data-binary @"~/Movies/paper-story/<slug>/final.mp4"
    ```
-   *(If the video is already hosted at a public `http(s)` or Google Drive / Dropbox / OneDrive share link, you can either pass `media_url` directly or import it first via `import_media` with `{"kind": "reel", "url": "<public_url>"}`.)*
 
-### Step 3: Create Draft (Default) or Publish / Schedule
-Read `~/Movies/paper-story/<slug>/metadata.txt` and extract the `Facebook Reels` -> `Caption (Copy & Paste)` block as `message` (fall back to title + description + `#Reels #ReelsFB` if absent).
+### Step 4: Create Draft (Default) or Publish / Schedule (`create_post`)
+Default to `action="draft"` unless the user explicitly asks to publish immediately (`action="publish_now"`) or schedule (`action="schedule"` with `scheduledAt` in ISO 8601 `+07:00`).
 
-- **Preferred (Draft for Review in Pagepilot Queue)** — use `create_drafts` unless the user explicitly asks to publish immediately or schedule directly:
+- **YouTube Shorts**:
   ```python
   call_mcp_tool(
-      ServerName="pagepilot",
-      ToolName="create_drafts",
+      ServerName="fb-autopost",
+      ToolName="create_post",
       Arguments={
-          "drafts": [
-              {
-                  "channel_id": <channel_id>,
-                  "kind": "reel",
-                  "media_id": "<media_id>",
-                  "message": "<caption_text>",
-                  # Optional ISO 8601 (+07:00, Asia/Bangkok), 10 min to 30 days ahead:
-                  # "planned_at": "2026-11-27T19:00:00+07:00"
-              }
-          ]
+          "postType": "reel",
+          "mediaUrls": ["<publicUrl>"],
+          "targetPageIds": ["<youtube_channel_id>"],
+          "youtubeTitle": "<chosen_title_max_100_chars>",
+          "youtubePrivacy": "public",  # "public" | "unlisted" | "private"
+          "caption": "<description_and_hashtags>",
+          "action": "draft",  # or "publish_now" / "schedule"
+          # "scheduledAt": "2026-11-27T19:00:00+07:00",
       }
   )
   ```
-  *(Use `update_draft` to edit before sending, `send_draft` to send a draft, `list_posts` to inspect queue/published/failed posts, or `delete_post` to remove a post.)*
-- **Direct Publish / Schedule** — call `publish` **only** when the user explicitly requests posting/scheduling now:
+- **Facebook Reels**: Read `~/Movies/paper-story/<slug>/metadata.txt` and extract `Facebook Reels` -> `Caption (Copy & Paste)` as `caption` (fall back to title + description + `#Reels #ReelsFB` if absent):
   ```python
   call_mcp_tool(
-      ServerName="pagepilot",
-      ToolName="publish",
+      ServerName="fb-autopost",
+      ToolName="create_post",
       Arguments={
-          "channel_ids": [<channel_id>],
-          "kind": "reel",
-          "media_id": "<media_id>",
-          "message": "<caption_text>",
-          # Optional ISO 8601 (+07:00, Asia/Bangkok), 10 min to 30 days ahead:
-          # "scheduled_at": "2026-11-27T19:00:00+07:00"
+          "postType": "reel",
+          "mediaUrls": ["<publicUrl>"],
+          "targetPageIds": ["<facebook_page_id>"],
+          "caption": "<caption_text>",
+          # "firstComment": "<optional_first_comment>",
+          "action": "draft",  # or "publish_now" / "schedule"
+          # "scheduledAt": "2026-11-27T19:00:00+07:00",
       }
   )
   ```
-- **Record Upload Result**: Append the YouTube Shorts URL/Video ID and Pagepilot Post ID/`externalId` to `~/Movies/paper-story/<slug>/metadata.txt`.
+  *(Use `fb-autopost:update_post` to edit, `fb-autopost:publish_post` to publish an existing draft, `fb-autopost:list_posts` to inspect queue/published/failed posts, `fb-autopost:retry_comment` to retry a failed first comment, or `fb-autopost:delete_post` to remove a post.)*
+- **Record Upload Result**: Append the `fb-autopost` Post IDs and status for YouTube Shorts and Facebook Reels to `~/Movies/paper-story/<slug>/metadata.txt`.
 
-### Alternative: Direct Meta Graph API Script (Legacy Fallback)
-If `pagepilot` MCP is unavailable and you have configured `facebook_pages.json` or `.env` (`FB_PAGE_ID` & `FB_PAGE_ACCESS_TOKEN`), you can fall back to `upload_facebook.py`:
-```sh
-/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-  /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_facebook.py \
-  --list-pages
-/Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-  /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_facebook.py \
-  --project ~/Movies/paper-story/<slug> \
-  --page <page_name_or_id>
-```
+### Legacy Fallbacks (Only if `fb-autopost` MCP is unavailable or channel is not connected)
+- **YouTube Data API v3 (`upload_youtube.py`)**:
+  ```sh
+  /Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
+    /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py \
+    --project ~/Movies/paper-story/<slug> \
+    --channel <1 หรือ 2 หรือ "channel_name"> \
+    --privacy public
+  ```
+- **Direct Meta Graph API (`upload_facebook.py`)**:
+  ```sh
+  /Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
+    /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_facebook.py \
+    --project ~/Movies/paper-story/<slug> \
+    --page <page_name_or_id>
+  ```

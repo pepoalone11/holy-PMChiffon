@@ -1,6 +1,6 @@
 ---
 name: stickman-equal-shorts
-description: Create viral ~20–26s vertical 9:16 2D Stickman comedy Shorts/Reels comparing Full Accessory (left) vs Bare-Hand Trick / Normal Accessory (right) with an Equal Result punchline. Uses a Storyboard-first gate, 3-shot Meta AI app execution via native macOS bridge, 1fps frame inspection & clean trimming, FFmpeg multi-shot stitching, FFprobe validation, English captions (with Thai translation), and publishing to YouTube Shorts and Facebook Reels (via Pagepilot MCP). Trigger on /stickman-equal-shorts, stickman-equal-shorts, or requests to make a stickman comparison/trick short.
+description: Create viral ~20–26s vertical 9:16 2D Stickman comedy Shorts/Reels comparing Full Accessory (left) vs Bare-Hand Trick / Normal Accessory (right) with an Equal Result punchline. Uses a Storyboard-first gate, 3-shot Meta AI app execution via native macOS bridge, 1fps frame inspection & clean trimming, FFmpeg multi-shot stitching, FFprobe validation, English captions (with Thai translation), and publishing to YouTube Shorts and Facebook Reels (via fb-autopost MCP). Trigger on /stickman-equal-shorts, stickman-equal-shorts, or requests to make a stickman comparison/trick short.
 ---
 
 # Stickman Equal Shorts (Accessory vs. Bare-Hand Trick)
@@ -56,11 +56,7 @@ Instead of stuffing everything into a single rushed 10-second AI clip (which cau
 1. Confirm the episode topic and archetype (`A` Trick default or `B` Disaster).
 2. Present a **3-Shot Storyboard Table** (`Shot`, `Time`, `Framing`, `Visual & Action`, `SFX`, `Cold-Viewer Purpose`) to the user and get approval before calling Meta AI.
    - Verify a **cold viewer** with zero context can identify the **problem** within the first `2–3s` of Shot 1.
-3. If the user plans to auto-upload to YouTube Shorts, check connected channels first (never guess):
-   ```sh
-   /Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-     /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py --list-channels
-   ```
+3. If the user plans to publish to YouTube Shorts or Facebook Reels, check connected channels first via `fb-autopost:list_channels` (`{}`) (never guess when multiple pages/channels exist).
 
 ---
 
@@ -167,34 +163,43 @@ Checklist:
 
 ---
 
-### Step 5: Publish to YouTube Shorts & Facebook Reels (Pagepilot MCP)
-1. **YouTube Shorts Upload** (only after confirming `--channel` with the user):
-   ```sh
-   /Users/teerawat/.gemini/config/skills/paper-story/.venv/bin/python \
-     /Users/teerawat/.gemini/config/skills/paper-story/scripts/upload_youtube.py \
-     --project ~/Movies/stickman-equal-shorts/<slug> \
-     --channel <CHANNEL_INDEX_OR_NAME> \
-     --privacy public
-   ```
-   *(If connecting a new YouTube channel, run `--add-channel --alias "Stickman Equal"` first. Alternatively, if the YouTube channel is connected in Pagepilot, you can publish via `pagepilot:publish` as well.)*
+### Step 5: Publish to YouTube Shorts & Facebook Reels (`fb-autopost` MCP)
+1. **Check Connected Channels (`list_channels`)**:
+   - Call `fb-autopost:list_channels` (`{}`) to list connected YouTube Channels (`platform == "youtube"`, e.g. `Stickman Equal`) and Facebook Pages (`platform == "facebook"`).
+   - Never guess when multiple pages/channels exist; display `id`, `pageId`, and `pageName` and confirm the target(s) with the user.
+2. **Upload Local `final.mp4` Once (`create_upload_url`)**:
+   - Get file size in bytes: `stat -f%z ~/Movies/stickman-equal-shorts/<slug>/final.mp4`.
+   - Call `fb-autopost:create_upload_url` with `{"mimeType": "video/mp4", "size": <bytes>}` to get `signedUrl` and `publicUrl`.
+   - Upload the file bytes:
+     ```sh
+     curl -s -X PUT "<signedUrl>" \
+       -H "Content-Type: video/mp4" \
+       --data-binary @"~/Movies/stickman-equal-shorts/<slug>/final.mp4"
+     ```
+3. **Create Draft (Default) or Publish / Schedule (`create_post`)**:
+   - Default to `action="draft"` unless the user explicitly asks to publish immediately (`action="publish_now"`) or schedule (`action="schedule"` with `scheduledAt` in ISO 8601 `+07:00`).
+   - **YouTube Shorts**: Call `fb-autopost:create_post` with:
+     - `postType`: `"reel"`
+     - `mediaUrls`: `["<publicUrl>"]`
+     - `targetPageIds`: `["<youtube_channel_id>"]`
+     - `youtubeTitle`: `<Chosen Title from metadata.txt (<= 100 chars, includes #Shorts)>`
+     - `youtubePrivacy`: `"public"` (or `"unlisted"` / `"private"` if requested)
+     - `caption`: `<Description + Hashtags from metadata.txt>`
+     - `action`: `"draft"` | `"publish_now"` | `"schedule"`
+   - **Facebook Reels**: Call `fb-autopost:create_post` with:
+     - `postType`: `"reel"`
+     - `mediaUrls`: `["<publicUrl>"]`
+     - `targetPageIds`: `["<facebook_page_id>"]`
+     - `caption`: `<Facebook Reels Caption (English) from metadata.txt>`
+     - `firstComment`: *(optional)*
+     - `action`: `"draft"` | `"publish_now"` | `"schedule"`
+   - *(Use `fb-autopost:update_post` to edit, `fb-autopost:publish_post` to publish an existing draft, `fb-autopost:list_posts` to inspect statuses, or `fb-autopost:delete_post` to remove a post.)*
+4. **Record Result**: Append the `fb-autopost` post IDs and status for YouTube Shorts and Facebook Reels to `metadata.txt`.
 
-2. **Facebook Reels Publishing via Pagepilot MCP**:
-   1. **Check Connected Pages** (`list_channels`):
-      - Call `pagepilot:list_channels` (`{}`) first to confirm the target Facebook Page `channel_id` (e.g. `Zero Difference` `id: 90` — never guess when multiple pages exist; confirm with the user).
-   2. **Upload Local `final.mp4`**:
-      - Call `pagepilot:create_upload` with `{"kind": "reel", "filename": "final.mp4"}` (links expire in 2 hours).
-      - Run the returned `curl` command against `~/Movies/stickman-equal-shorts/<slug>/final.mp4`.
-      - Poll `pagepilot:media_status` with `{"media_id": "<media_id>"}` until `status` is `"ready"`.
-   3. **Create Draft (Default) or Publish / Schedule**:
-      - Extract `Facebook Reels Caption (English)` from `metadata.txt` as `message`.
-      - **Default (Draft for Review)**: Call `pagepilot:create_drafts` with `{"drafts": [{"channel_id": <channel_id>, "kind": "reel", "media_id": "<media_id>", "message": "<caption_text>"}]}` (optional `planned_at` in ISO 8601 `+07:00`).
-      - **Direct Publish / Schedule** *(only when the user explicitly asks to post)*: Call `pagepilot:publish` with `{"channel_ids": [<channel_id>], "kind": "reel", "media_id": "<media_id>", "message": "<caption_text>"}` (optional `scheduled_at` in ISO 8601 `+07:00`), or send an existing draft via `pagepilot:send_draft`.
-   4. **Record Result**: Append the YouTube Shorts URL/Video ID and Pagepilot Post ID / `externalId` to `metadata.txt`.
-
-3. **Final Delivery to User**:
+5. **Final Delivery to User**:
    Always show:
    - Path to `final.mp4` (and individual `clips/shot_01..03.mp4`)
    - Verified `ffprobe` summary + per-shot trim/inspection notes
-   - YouTube Shorts & Pagepilot Facebook Reels status / Post ID / `externalId`
+   - YouTube Shorts & Facebook Reels `fb-autopost` status / Post IDs
    - Copy-paste English Facebook Reels caption + hashtags
    - **Thai translation** of the YouTube title and Facebook Reels caption
