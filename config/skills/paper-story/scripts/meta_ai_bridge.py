@@ -195,8 +195,22 @@ if args.contains("--action-get-urls") {
         }
     }
     
-    // Message scroll area is typically the last scroll area
-    let messageArea = scrollAreas.count >= 2 ? scrollAreas.last : windowsToInspect.first
+    var chatGroup: AXUIElement?
+    func findChatGroup(_ el: AXUIElement) {
+        if chatGroup != nil { return }
+        let role = (getAttribute(el, kAXRoleAttribute) as? String) ?? ""
+        let desc = (getAttribute(el, kAXDescriptionAttribute) as? String) ?? ""
+        let title = (getAttribute(el, kAXTitleAttribute) as? String) ?? ""
+        if role == "AXGroup" && (desc == "Chat messages" || title == "Chat messages") {
+            chatGroup = el
+            return
+        }
+        if let ch = getAttribute(el, kAXChildrenAttribute) as? [AXUIElement] {
+            for c in ch { findChatGroup(c) }
+        }
+    }
+    for win in windowsToInspect { findChatGroup(win) }
+    let messageArea = chatGroup ?? (scrollAreas.count >= 2 ? scrollAreas.last : windowsToInspect.first)
     var activeUrls: [String] = []
     
     if let ma = messageArea {

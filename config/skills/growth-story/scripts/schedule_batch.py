@@ -82,17 +82,18 @@ def resolve_growth_baby_target_id(mcp_url: str) -> str:
     raise RuntimeError(f"Growth Baby pageId {GROWTH_BABY_PAGE_ID} not found in fb-autopost")
 
 
-def write_metadata(ep_dir: Path, final_mp4: Path, pack: dict[str, str], post_id: str) -> None:
-    """Save clean copy & scheduled post ID metadata alongside final.mp4."""
+def write_metadata(ep_dir: Path, final_mp4: Path, pack: dict[str, str], post_id: str, action: str) -> None:
+    """Save clean copy & scheduled/published post ID metadata alongside final.mp4."""
+    status_label = "published" if action == "publish_now" else "scheduled"
     content = (
         f"[VIDEO]\n{final_mp4}\n\n"
         f"[FACEBOOK REELS CAPTION]\n{pack['caption']}\n\n"
         f"[FIRST COMMENT]\n{pack['firstComment']}\n\n"
-        f"[SCHEDULED RESULT - FB-AUTOPOST]\n"
+        f"[FB-AUTOPOST RESULT]\n"
         f"post_id: {post_id}\n"
         f"page: Growth Baby ({GROWTH_BABY_PAGE_ID})\n"
         f"scheduledAt: {pack['scheduledAt']}\n"
-        f"status: scheduled\n"
+        f"status: {status_label}\n"
     )
     (ep_dir / "metadata.txt").write_text(content, encoding="utf-8")
 
@@ -116,36 +117,39 @@ def main() -> None:
 
     mcp_url = trigger_due_posts.load_mcp_url()
     target_id = resolve_growth_baby_target_id(mcp_url)
-    existing_scheduled = trigger_due_posts.call_mcp(mcp_url, "list_posts", {"status": "scheduled"}, 2).get("posts", [])
-    existing_captions = {p.get("caption", "").strip() for p in existing_scheduled}
+    existing_posts = (
+        trigger_due_posts.call_mcp(mcp_url, "list_posts", {"status": "scheduled"}, 2).get("posts", [])
+        + trigger_due_posts.call_mcp(mcp_url, "list_posts", {"status": "published"}, 3).get("posts", [])
+    )
+    existing_captions = {p.get("caption", "").strip() for p in existing_posts}
 
     req_id = 10
     for pk in packs:
         if pk["caption"] in existing_captions:
-            print(f"[SKIP] Already scheduled matching caption for {pk['slug']}")
+            print(f"[SKIP] Already scheduled/published matching caption for {pk['slug']}")
             continue
         ep_dir = MOVIES_ROOT / pk["slug"]
         final_mp4 = ep_dir / "final.mp4"
         public_url = upload_mp4(mcp_url, final_mp4, req_id)
         req_id += 1
-        created = trigger_due_posts.call_mcp(
-            mcp_url,
-            "create_post",
-            {
-                "postType": "reel",
-                "mediaUrls": [public_url],
-                "targetPageIds": [target_id],
-                "caption": pk["caption"],
-                "firstComment": pk["firstComment"],
-                "action": "schedule",
-                "scheduledAt": pk["scheduledAt"],
-            },
-            req_id,
-        )
+        is_now = pk["scheduledAt"] == "publish_now"
+        action = "publish_now" if is_now else "schedule"
+        post_args = {
+            "postType": "reel",
+            "mediaUrls": [public_url],
+            "targetPageIds": [target_id],
+            "caption": pk["caption"],
+            "firstComment": pk["firstComment"],
+            "action": action,
+        }
+        if not is_now:
+            post_args["scheduledAt"] = pk["scheduledAt"]
+        created = trigger_due_posts.call_mcp(mcp_url, "create_post", post_args, req_id)
         req_id += 1
         post_id = created.get("post", {}).get("id") or created.get("id", "")
-        write_metadata(ep_dir, final_mp4, pk, post_id)
-        print(f"[SCHEDULED] {pk['slug']} @ {pk['scheduledAt']} -> post_id={post_id}")
+        write_metadata(ep_dir, final_mp4, pk, post_id, action)
+        tag = "PUBLISHED" if is_now else "SCHEDULED"
+        print(f"[{tag}] {pk['slug']} @ {pk['scheduledAt']} -> post_id={post_id}")
 
 
 if __name__ == "__main__":
